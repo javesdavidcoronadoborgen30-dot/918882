@@ -1,0 +1,1202 @@
+--[[
+	Aim + Speed - Full
+	Perfil · Detalles · Colores · Fly · PC hide
+]]
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local TeleportService = game:GetService("TeleportService")
+local HttpService = game:GetService("HttpService")
+local CoreGui = game:GetService("CoreGui")
+local StarterGui = game:GetService("StarterGui")
+
+local LocalPlayer = Players.LocalPlayer
+local camera = workspace.CurrentCamera
+local isMobile = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+
+local function getParent()
+	local ok, g = pcall(function()
+		if gethui then return gethui() end
+	end)
+	if ok and g then return g end
+	ok = pcall(function()
+		local t = Instance.new("ScreenGui")
+		t.Parent = CoreGui
+		t:Destroy()
+	end)
+	if ok then return CoreGui end
+	return LocalPlayer:FindFirstChildOfClass("PlayerGui") or LocalPlayer:WaitForChild("PlayerGui", 5)
+end
+
+local parent = getParent()
+if not parent then return end
+pcall(function()
+	local o = parent:FindFirstChild("Menu_AimSpeed")
+	if o then o:Destroy() end
+end)
+
+local W = isMobile and 250 or 300
+local H = isMobile and 340 or 450
+local BTN_H = isMobile and 28 or 32
+local FONT = isMobile and 11 or 12
+local OPEN = UDim2.new(0, W, 0, H)
+local MINI = UDim2.new(0, W, 0, isMobile and 34 or 38)
+local ROW = W - 20
+
+local Accent = Color3.fromRGB(255, 55, 190)
+local Accent2 = Color3.fromRGB(80, 200, 255)
+local Bg = Color3.fromRGB(8, 10, 22)
+local Panel = Color3.fromRGB(20, 24, 45)
+local BtnC = Color3.fromRGB(30, 34, 58)
+local OnCol = Color3.fromRGB(0, 175, 110)
+local TextC = Color3.fromRGB(255, 255, 255)
+local Dim = Color3.fromRGB(160, 165, 190)
+local EspColor = Color3.fromRGB(255, 35, 35)
+local MCol = Color3.fromRGB(90, 190, 255)
+
+local function corner(o, r)
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0, r or 8)
+	c.Parent = o
+end
+
+local function notify(msg)
+	pcall(function()
+		StarterGui:SetCore("SendNotification", { Title = "Menu", Text = tostring(msg), Duration = 2 })
+	end)
+end
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "Menu_AimSpeed"
+gui.ResetOnSpawn = false
+gui.IgnoreGuiInset = true
+gui.DisplayOrder = 999999
+gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+gui.Enabled = true
+pcall(function() gui.Parent = parent end)
+if not gui.Parent then
+	pcall(function() gui.Parent = LocalPlayer:WaitForChild("PlayerGui") end)
+end
+if not gui.Parent then return end
+
+local main = Instance.new("Frame")
+main.Size = OPEN
+main.Position = UDim2.new(0.5, -W / 2, 0.12, 0)
+main.BackgroundColor3 = Bg
+main.BorderSizePixel = 0
+main.Active = true
+main.Visible = true
+main.Parent = gui
+corner(main, 14)
+
+do
+	local drag, s0, p0
+	main.InputBegan:Connect(function(i)
+		if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
+			drag = true
+			s0 = i.Position
+			p0 = main.Position
+		end
+	end)
+	main.InputEnded:Connect(function(i)
+		if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
+			drag = false
+		end
+	end)
+	UserInputService.InputChanged:Connect(function(i)
+		if drag and (i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch) then
+			local d = i.Position - s0
+			main.Position = UDim2.new(p0.X.Scale, p0.X.Offset + d.X, p0.Y.Scale, p0.Y.Offset + d.Y)
+		end
+	end)
+end
+
+local grad = Instance.new("UIGradient")
+grad.Color = ColorSequence.new({
+	ColorSequenceKeypoint.new(0, Color3.fromRGB(18, 12, 40)),
+	ColorSequenceKeypoint.new(1, Color3.fromRGB(12, 28, 48)),
+})
+grad.Rotation = 125
+grad.Parent = main
+local st = Instance.new("UIStroke")
+st.Color = Accent
+st.Thickness = 1.5
+st.Parent = main
+
+local titleBar = Instance.new("Frame")
+titleBar.Size = UDim2.new(1, 0, 0, isMobile and 34 or 36)
+titleBar.BackgroundColor3 = Color3.fromRGB(15, 18, 40)
+titleBar.BackgroundTransparency = 0.3
+titleBar.BorderSizePixel = 0
+titleBar.Parent = main
+corner(titleBar, 14)
+
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1, -40, 1, 0)
+title.Position = UDim2.new(0, 10, 0, 0)
+title.BackgroundTransparency = 1
+title.Text = "Aim + Speed"
+title.TextColor3 = Accent
+title.Font = Enum.Font.GothamBold
+title.TextSize = isMobile and 13 or 14
+title.TextXAlignment = Enum.TextXAlignment.Left
+title.Parent = titleBar
+
+local minBtn = Instance.new("TextButton")
+minBtn.Size = UDim2.new(0, 28, 0, 28)
+minBtn.Position = UDim2.new(1, -32, 0.5, -14)
+minBtn.BackgroundColor3 = BtnC
+minBtn.Text = "-"
+minBtn.TextColor3 = TextC
+minBtn.Font = Enum.Font.GothamBold
+minBtn.TextSize = 16
+minBtn.Parent = titleBar
+corner(minBtn, 8)
+
+-- Tabs (5)
+local tabY = isMobile and 36 or 40
+local tabBar = Instance.new("Frame")
+tabBar.Size = UDim2.new(1, -10, 0, isMobile and 26 or 28)
+tabBar.Position = UDim2.new(0, 5, 0, tabY)
+tabBar.BackgroundColor3 = Panel
+tabBar.BorderSizePixel = 0
+tabBar.Parent = main
+corner(tabBar, 8)
+
+local tabNames = { "HOME", "SERVER", "PERFIL", "PC", "INFO" }
+local tabs = {}
+local frames = {}
+
+local function makeTab(name, idx)
+	local b = Instance.new("TextButton")
+	b.Size = UDim2.new(1 / #tabNames, -3, 1, -4)
+	b.Position = UDim2.new((idx - 1) / #tabNames, 2, 0, 2)
+	b.BackgroundColor3 = BtnC
+	b.Text = name
+	b.TextColor3 = Dim
+	b.Font = Enum.Font.GothamBold
+	b.TextSize = isMobile and 8 or 9
+	b.Parent = tabBar
+	corner(b, 6)
+	return b
+end
+
+for i, n in ipairs(tabNames) do
+	tabs[n] = makeTab(n, i)
+end
+tabs.HOME.BackgroundColor3 = Accent
+tabs.HOME.TextColor3 = Color3.new(1, 1, 1)
+
+local function makeScroll()
+	local f = Instance.new("ScrollingFrame")
+	f.Size = UDim2.new(1, -8, 1, -(tabY + 32))
+	f.Position = UDim2.new(0, 4, 0, tabY + 30)
+	f.BackgroundTransparency = 1
+	f.BorderSizePixel = 0
+	f.ScrollBarThickness = 3
+	f.ScrollBarImageColor3 = Accent2
+	f.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	f.CanvasSize = UDim2.new(0, 0, 0, 0)
+	f.Visible = false
+	f.Parent = main
+	local lay = Instance.new("UIListLayout")
+	lay.Parent = f
+	lay.Padding = UDim.new(0, 4)
+	lay.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	lay.SortOrder = Enum.SortOrder.LayoutOrder
+	local pad = Instance.new("UIPadding")
+	pad.PaddingBottom = UDim.new(0, 18)
+	pad.Parent = f
+	return f
+end
+
+for _, n in ipairs(tabNames) do
+	frames[n] = makeScroll()
+end
+frames.HOME.Visible = true
+
+local function switchTab(name)
+	for k, t in pairs(tabs) do
+		t.BackgroundColor3 = BtnC
+		t.TextColor3 = Dim
+		frames[k].Visible = false
+	end
+	tabs[name].BackgroundColor3 = Accent
+	tabs[name].TextColor3 = Color3.new(1, 1, 1)
+	frames[name].Visible = true
+end
+
+for name, t in pairs(tabs) do
+	t.MouseButton1Click:Connect(function()
+		switchTab(name)
+	end)
+end
+
+local menuHidden = false
+local hideKey = Enum.KeyCode.Q
+local waitingHideKey = false
+
+local minimized = false
+minBtn.MouseButton1Click:Connect(function()
+	minimized = not minimized
+	if minimized then
+		minBtn.Text = "+"
+		tabBar.Visible = false
+		for _, f in pairs(frames) do
+			f.Visible = false
+		end
+		main.Size = MINI
+	else
+		minBtn.Text = "-"
+		tabBar.Visible = true
+		switchTab("HOME")
+		main.Size = OPEN
+	end
+end)
+
+-- Estado
+local aimOn, aimCommonOn, speedOn = false, false, false
+local espOn, espNameOn, autoTpOn, flyOn = false, false, false, false
+local speedVal, commonRange = 30, 15
+local flySpeed = 50
+local SelectedPlayer = nil
+local lastAutoTp = 0
+local floatFlyUp, floatFlyDown = nil, nil
+local flyUpHeld, flyDownHeld = false, false
+
+local order = 0
+local function nextO()
+	order = order + 1
+	return order
+end
+
+local function setOn(btn, on, a, b)
+	btn.Text = on and a or b
+	btn.BackgroundColor3 = on and OnCol or BtnC
+end
+
+local function section(fr, text)
+	local l = Instance.new("TextLabel")
+	l.Size = UDim2.new(0, ROW, 0, 14)
+	l.BackgroundTransparency = 1
+	l.Text = text
+	l.TextColor3 = Accent2
+	l.Font = Enum.Font.GothamBold
+	l.TextSize = isMobile and 10 or 11
+	l.TextXAlignment = Enum.TextXAlignment.Left
+	l.LayoutOrder = nextO()
+	l.Parent = fr
+end
+
+local function makeLabel(fr, text)
+	local l = Instance.new("TextLabel")
+	l.Size = UDim2.new(0, ROW, 0, 12)
+	l.BackgroundTransparency = 1
+	l.Text = text
+	l.TextColor3 = Dim
+	l.Font = Enum.Font.Gotham
+	l.TextSize = 10
+	l.TextXAlignment = Enum.TextXAlignment.Left
+	l.LayoutOrder = nextO()
+	l.Parent = fr
+	return l
+end
+
+local function makeBtn(fr, text)
+	local b = Instance.new("TextButton")
+	b.Size = UDim2.new(0, ROW, 0, BTN_H)
+	b.BackgroundColor3 = BtnC
+	b.Text = text
+	b.TextColor3 = TextC
+	b.Font = Enum.Font.GothamBold
+	b.TextSize = FONT
+	b.LayoutOrder = nextO()
+	b.Parent = fr
+	corner(b, 8)
+	return b
+end
+
+local function makeBar(fr)
+	local bg = Instance.new("Frame")
+	bg.Size = UDim2.new(0, ROW, 0, 24)
+	bg.BackgroundColor3 = Panel
+	bg.BorderSizePixel = 0
+	bg.LayoutOrder = nextO()
+	bg.Parent = fr
+	corner(bg, 8)
+	local fill = Instance.new("Frame")
+	fill.Size = UDim2.new(0.3, 0, 1, 0)
+	fill.BackgroundColor3 = Accent2
+	fill.BorderSizePixel = 0
+	fill.Parent = bg
+	corner(fill, 8)
+	local lab = Instance.new("TextLabel")
+	lab.Size = UDim2.new(1, 0, 1, 0)
+	lab.BackgroundTransparency = 1
+	lab.Text = ""
+	lab.TextColor3 = TextC
+	lab.Font = Enum.Font.GothamBold
+	lab.TextSize = 11
+	lab.ZIndex = 2
+	lab.Parent = bg
+	return bg, fill, lab
+end
+
+local function makeBox(fr, ph, def)
+	local b = Instance.new("TextBox")
+	b.Size = UDim2.new(0, ROW, 0, 24)
+	b.BackgroundColor3 = Panel
+	b.Text = def or ""
+	b.PlaceholderText = ph
+	b.TextColor3 = TextC
+	b.Font = Enum.Font.Gotham
+	b.TextSize = 11
+	b.LayoutOrder = nextO()
+	b.Parent = fr
+	corner(b, 8)
+	return b
+end
+
+local function makeDraggable(frame)
+	local d, s, p
+	frame.InputBegan:Connect(function(i)
+		if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
+			d = true
+			s = i.Position
+			p = frame.Position
+		end
+	end)
+	frame.InputEnded:Connect(function(i)
+		if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
+			d = false
+		end
+	end)
+	UserInputService.InputChanged:Connect(function(i)
+		if d and (i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch) then
+			local delta = i.Position - s
+			frame.Position = UDim2.new(p.X.Scale, p.X.Offset + delta.X, p.Y.Scale, p.Y.Offset + delta.Y)
+		end
+	end)
+end
+
+-- Color picker window
+local colorGui = nil
+local function openColorPicker()
+	if colorGui then
+		colorGui:Destroy()
+		colorGui = nil
+		return
+	end
+	local w = Instance.new("Frame")
+	w.Size = UDim2.new(0, isMobile and 220 or 260, 0, isMobile and 280 or 320)
+	w.Position = UDim2.new(0.5, isMobile and -110 or -130, 0.2, 0)
+	w.BackgroundColor3 = Bg
+	w.BorderSizePixel = 0
+	w.Active = true
+	w.Parent = gui
+	corner(w, 12)
+	local ws = Instance.new("UIStroke")
+	ws.Color = Accent
+	ws.Parent = w
+	makeDraggable(w)
+
+	local t = Instance.new("TextLabel")
+	t.Size = UDim2.new(1, -36, 0, 28)
+	t.Position = UDim2.new(0, 8, 0, 4)
+	t.BackgroundTransparency = 1
+	t.Text = "Colores ESP"
+	t.TextColor3 = Accent
+	t.Font = Enum.Font.GothamBold
+	t.TextSize = 13
+	t.TextXAlignment = Enum.TextXAlignment.Left
+	t.Parent = w
+
+	local close = Instance.new("TextButton")
+	close.Size = UDim2.new(0, 26, 0, 26)
+	close.Position = UDim2.new(1, -30, 0, 4)
+	close.BackgroundColor3 = BtnC
+	close.Text = "X"
+	close.TextColor3 = TextC
+	close.Font = Enum.Font.GothamBold
+	close.Parent = w
+	corner(close, 6)
+	close.MouseButton1Click:Connect(function()
+		w:Destroy()
+		colorGui = nil
+	end)
+
+	local search = Instance.new("TextBox")
+	search.Size = UDim2.new(1, -16, 0, 26)
+	search.Position = UDim2.new(0, 8, 0, 34)
+	search.BackgroundColor3 = Panel
+	search.PlaceholderText = "Buscar: red, #FF0000, 255,0,0"
+	search.Text = ""
+	search.TextColor3 = TextC
+	search.Font = Enum.Font.Gotham
+	search.TextSize = 11
+	search.Parent = w
+	corner(search, 6)
+
+	local preview = Instance.new("Frame")
+	preview.Size = UDim2.new(1, -16, 0, 28)
+	preview.Position = UDim2.new(0, 8, 0, 64)
+	preview.BackgroundColor3 = EspColor
+	preview.BorderSizePixel = 0
+	preview.Parent = w
+	corner(preview, 6)
+
+	local hexLab = Instance.new("TextLabel")
+	hexLab.Size = UDim2.new(1, 0, 1, 0)
+	hexLab.BackgroundTransparency = 1
+	hexLab.Text = "Actual"
+	hexLab.TextColor3 = TextC
+	hexLab.Font = Enum.Font.GothamBold
+	hexLab.TextSize = 11
+	hexLab.Parent = preview
+
+	local scroll = Instance.new("ScrollingFrame")
+	scroll.Size = UDim2.new(1, -16, 1, -110)
+	scroll.Position = UDim2.new(0, 8, 0, 98)
+	scroll.BackgroundColor3 = Panel
+	scroll.BorderSizePixel = 0
+	scroll.ScrollBarThickness = 4
+	scroll.Parent = w
+	corner(scroll, 8)
+	local grid = Instance.new("UIGridLayout")
+	grid.CellSize = UDim2.new(0, 28, 0, 28)
+	grid.CellPadding = UDim2.new(0, 3, 0, 3)
+	grid.Parent = scroll
+	local gpad = Instance.new("UIPadding")
+	gpad.PaddingTop = UDim.new(0, 4)
+	gpad.PaddingLeft = UDim.new(0, 4)
+	gpad.Parent = scroll
+
+	local named = {
+		{ "red", Color3.fromRGB(255, 0, 0) },
+		{ "green", Color3.fromRGB(0, 255, 0) },
+		{ "blue", Color3.fromRGB(0, 100, 255) },
+		{ "yellow", Color3.fromRGB(255, 255, 0) },
+		{ "pink", Color3.fromRGB(255, 55, 190) },
+		{ "cyan", Color3.fromRGB(0, 255, 255) },
+		{ "orange", Color3.fromRGB(255, 140, 0) },
+		{ "purple", Color3.fromRGB(160, 0, 255) },
+		{ "white", Color3.fromRGB(255, 255, 255) },
+		{ "black", Color3.fromRGB(20, 20, 20) },
+	}
+
+	local function applyEspColor(col)
+		EspColor = col
+		preview.BackgroundColor3 = col
+		for _, p in ipairs(Players:GetPlayers()) do
+			if p ~= LocalPlayer and p.Character then
+				local hl = p.Character:FindFirstChild("AS_ESP")
+				if hl then
+					hl.FillColor = col
+					hl.OutlineColor = col
+				end
+				local head = p.Character:FindFirstChild("Head")
+				if head then
+					local n = head:FindFirstChild("AS_Name")
+					if n and n:FindFirstChildOfClass("TextLabel") then
+						n:FindFirstChildOfClass("TextLabel").TextColor3 = col
+					end
+				end
+			end
+		end
+		notify("Color ESP aplicado")
+	end
+
+	local function clearGrid()
+		for _, c in ipairs(scroll:GetChildren()) do
+			if c:IsA("TextButton") then c:Destroy() end
+		end
+	end
+
+	local function addSwatch(col)
+		local b = Instance.new("TextButton")
+		b.BackgroundColor3 = col
+		b.Text = ""
+		b.BorderSizePixel = 0
+		b.Parent = scroll
+		corner(b, 4)
+		b.MouseButton1Click:Connect(function()
+			applyEspColor(col)
+		end)
+	end
+
+	local function buildPalette(filter)
+		clearGrid()
+		filter = string.lower(tostring(filter or ""))
+		-- nombres
+		for _, pair in ipairs(named) do
+			if filter == "" or pair[1]:find(filter, 1, true) then
+				addSwatch(pair[2])
+			end
+		end
+		-- hex directo
+		if filter:match("^#%x%x%x%x%x%x$") then
+			local h = filter:sub(2)
+			local r = tonumber(h:sub(1, 2), 16)
+			local g = tonumber(h:sub(3, 4), 16)
+			local b = tonumber(h:sub(5, 6), 16)
+			if r and g and b then addSwatch(Color3.fromRGB(r, g, b)) end
+		end
+		-- rgb
+		local a, b, c = filter:match("(%d+)%s*,%s*(%d+)%s*,%s*(%d+)")
+		if a then
+			addSwatch(Color3.fromRGB(math.clamp(tonumber(a), 0, 255), math.clamp(tonumber(b), 0, 255), math.clamp(tonumber(c), 0, 255)))
+		end
+		-- malla de colores (muchos swatches ~12*12*8)
+		if filter == "" or filter == "all" then
+			for h = 0, 11 do
+				for s = 2, 10, 2 do
+					for v = 3, 10, 2 do
+						addSwatch(Color3.fromHSV(h / 12, s / 10, v / 10))
+					end
+				end
+			end
+			-- extras
+			for i = 0, 255, 17 do
+				addSwatch(Color3.fromRGB(i, 0, 0))
+				addSwatch(Color3.fromRGB(0, i, 0))
+				addSwatch(Color3.fromRGB(0, 0, i))
+				addSwatch(Color3.fromRGB(i, i, 0))
+				addSwatch(Color3.fromRGB(i, 0, i))
+				addSwatch(Color3.fromRGB(0, i, i))
+				addSwatch(Color3.fromRGB(i, i, i))
+			end
+		end
+		task.defer(function()
+			scroll.CanvasSize = UDim2.new(0, 0, 0, grid.AbsoluteContentSize.Y + 12)
+		end)
+	end
+
+	buildPalette("")
+	search:GetPropertyChangedSignal("Text"):Connect(function()
+		buildPalette(search.Text)
+	end)
+
+	colorGui = w
+end
+
+-- Helpers player
+local function getHRP(p)
+	return p.Character and p.Character:FindFirstChild("HumanoidRootPart")
+end
+local function getHead(p)
+	return p.Character and p.Character:FindFirstChild("Head")
+end
+local function getHum(p)
+	return p.Character and p.Character:FindFirstChildOfClass("Humanoid")
+end
+
+local function hideDefaultName(p)
+	local hum = getHum(p)
+	if hum then
+		hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+		hum.NameDisplayDistance = 0
+	end
+end
+local function restoreDefaultName(p)
+	local hum = getHum(p)
+	if hum then
+		hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.Viewer
+		hum.NameDisplayDistance = 100
+	end
+end
+local function addESP(p)
+	if not p.Character then return end
+	local hl = p.Character:FindFirstChild("AS_ESP")
+	if not hl then
+		hl = Instance.new("Highlight")
+		hl.Name = "AS_ESP"
+		hl.FillTransparency = 0.45
+		hl.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+		hl.Parent = p.Character
+	end
+	hl.FillColor = EspColor
+	hl.OutlineColor = EspColor
+end
+local function remESP(p)
+	if p.Character then
+		local h = p.Character:FindFirstChild("AS_ESP")
+		if h then h:Destroy() end
+	end
+end
+local function addName(p)
+	if not p.Character or p == LocalPlayer then return end
+	hideDefaultName(p)
+	local head = getHead(p)
+	if not head or head:FindFirstChild("AS_Name") then return end
+	local bb = Instance.new("BillboardGui")
+	bb.Name = "AS_Name"
+	bb.AlwaysOnTop = true
+	bb.Size = UDim2.new(0, 140, 0, 20)
+	bb.StudsOffset = Vector3.new(0, 2.5, 0)
+	bb.Parent = head
+	local l = Instance.new("TextLabel")
+	l.Size = UDim2.new(1, 0, 1, 0)
+	l.BackgroundTransparency = 1
+	l.Text = p.DisplayName
+	l.TextColor3 = EspColor
+	l.Font = Enum.Font.GothamBold
+	l.TextSize = 12
+	l.Parent = bb
+end
+local function remName(p)
+	local head = getHead(p)
+	if head then
+		local n = head:FindFirstChild("AS_Name")
+		if n then n:Destroy() end
+	end
+	if not espNameOn then restoreDefaultName(p) end
+end
+
+-- ===== HOME =====
+local home = frames.HOME
+section(home, "JUGADORES")
+local listLabel = makeLabel(home, "Target: nadie")
+local playerList = Instance.new("ScrollingFrame")
+playerList.Size = UDim2.new(0, ROW, 0, isMobile and 52 or 64)
+playerList.BackgroundColor3 = Panel
+playerList.BorderSizePixel = 0
+playerList.ScrollBarThickness = 3
+playerList.LayoutOrder = nextO()
+playerList.Parent = home
+corner(playerList, 8)
+local pl = Instance.new("UIListLayout")
+pl.Parent = playerList
+pl.Padding = UDim.new(0, 2)
+pl.HorizontalAlignment = Enum.HorizontalAlignment.Center
+
+local listButtons = {}
+local function refreshList()
+	for _, b in pairs(listButtons) do b:Destroy() end
+	table.clear(listButtons)
+	local n = 0
+	for _, p in ipairs(Players:GetPlayers()) do
+		if p ~= LocalPlayer then
+			n += 1
+			local btn = Instance.new("TextButton")
+			btn.Size = UDim2.new(0, ROW - 10, 0, 18)
+			btn.BackgroundColor3 = (SelectedPlayer == p) and Accent or BtnC
+			btn.Text = p.DisplayName
+			btn.TextColor3 = TextC
+			btn.Font = Enum.Font.GothamBold
+			btn.TextSize = 10
+			btn.Parent = playerList
+			corner(btn, 5)
+			btn.MouseButton1Click:Connect(function()
+				SelectedPlayer = (SelectedPlayer == p) and nil or p
+				refreshList()
+				listLabel.Text = SelectedPlayer and ("Target: " .. SelectedPlayer.DisplayName) or "Target: nadie"
+				listLabel.TextColor3 = SelectedPlayer and Accent or Dim
+			end)
+			listButtons[p] = btn
+		end
+	end
+	playerList.CanvasSize = UDim2.new(0, 0, 0, n * 22)
+end
+refreshList()
+Players.PlayerAdded:Connect(function() task.wait(0.3) refreshList() end)
+Players.PlayerRemoving:Connect(function(p)
+	if SelectedPlayer == p then SelectedPlayer = nil end
+	refreshList()
+end)
+
+section(home, "AIM")
+local aimBtn = makeBtn(home, "Auto Aim: OFF")
+aimBtn.MouseButton1Click:Connect(function()
+	if not SelectedPlayer and not aimOn then
+		notify("Elige jugador")
+		return
+	end
+	aimOn = not aimOn
+	if aimOn then aimCommonOn = false end
+	setOn(aimBtn, aimOn, "Auto Aim: ON", "Auto Aim: OFF")
+end)
+
+local commonBtn = makeBtn(home, "AIM COMUN: OFF")
+commonBtn.MouseButton1Click:Connect(function()
+	aimCommonOn = not aimCommonOn
+	if aimCommonOn then aimOn = false setOn(aimBtn, false, "Auto Aim: ON", "Auto Aim: OFF") end
+	setOn(commonBtn, aimCommonOn, "AIM COMUN: ON", "AIM COMUN: OFF")
+end)
+
+local rangeLabel = makeLabel(home, "Rango: 15 studs")
+local rangeBg, rangeFill, rangeLab = makeBar(home)
+rangeLab.Text = "15 studs"
+local rangeBox = makeBox(home, "Studs 5-50", "15")
+local function applyRange(v)
+	commonRange = math.clamp(v, 5, 50)
+	rangeBox.Text = tostring(math.floor(commonRange))
+	rangeLabel.Text = "Rango: " .. math.floor(commonRange) .. " studs"
+	rangeLab.Text = math.floor(commonRange) .. " studs"
+	rangeFill.Size = UDim2.new(commonRange / 50, 0, 1, 0)
+end
+rangeBox.FocusLost:Connect(function()
+	local n = tonumber(rangeBox.Text)
+	if n then applyRange(n) end
+end)
+rangeBg.InputBegan:Connect(function(i)
+	if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
+		local rel = math.clamp((i.Position.X - rangeBg.AbsolutePosition.X) / math.max(rangeBg.AbsoluteSize.X, 1), 0, 1)
+		applyRange(5 + rel * 45)
+	end
+end)
+
+section(home, "TP / FLY")
+local tpBtn = makeBtn(home, "TP al seleccionado")
+tpBtn.MouseButton1Click:Connect(function()
+	if not SelectedPlayer then notify("Elige jugador") return end
+	local my, th = getHRP(LocalPlayer), getHRP(SelectedPlayer)
+	if my and th then my.CFrame = th.CFrame * CFrame.new(0, 0, 3.5) end
+end)
+
+local autoTpBtn = makeBtn(home, "Auto TP: OFF")
+autoTpBtn.MouseButton1Click:Connect(function()
+	if not SelectedPlayer and not autoTpOn then notify("Elige jugador") return end
+	autoTpOn = not autoTpOn
+	setOn(autoTpBtn, autoTpOn, "Auto TP: ON", "Auto TP: OFF")
+end)
+
+local flyBtn = makeBtn(home, "Fly: OFF")
+local function destroyFlyBtns()
+	if floatFlyUp then floatFlyUp:Destroy() floatFlyUp = nil end
+	if floatFlyDown then floatFlyDown:Destroy() floatFlyDown = nil end
+end
+local function createFlyBtns()
+	destroyFlyBtns()
+	local up = Instance.new("TextButton")
+	up.Size = UDim2.new(0, 70, 0, 34)
+	up.Position = UDim2.new(0, 12, 0.7, 0)
+	up.BackgroundColor3 = OnCol
+	up.Text = "SUBIR"
+	up.TextColor3 = TextC
+	up.Font = Enum.Font.GothamBold
+	up.TextSize = 12
+	up.Parent = gui
+	corner(up, 8)
+	makeDraggable(up)
+	up.MouseButton1Down:Connect(function() flyUpHeld = true end)
+	up.MouseButton1Up:Connect(function() flyUpHeld = false end)
+	up.InputEnded:Connect(function() flyUpHeld = false end)
+
+	local down = Instance.new("TextButton")
+	down.Size = UDim2.new(0, 70, 0, 34)
+	down.Position = UDim2.new(0, 88, 0.7, 0)
+	down.BackgroundColor3 = Color3.fromRGB(180, 60, 60)
+	down.Text = "BAJAR"
+	down.TextColor3 = TextC
+	down.Font = Enum.Font.GothamBold
+	down.TextSize = 12
+	down.Parent = gui
+	corner(down, 8)
+	makeDraggable(down)
+	down.MouseButton1Down:Connect(function() flyDownHeld = true end)
+	down.MouseButton1Up:Connect(function() flyDownHeld = false end)
+	down.InputEnded:Connect(function() flyDownHeld = false end)
+
+	floatFlyUp, floatFlyDown = up, down
+end
+
+flyBtn.MouseButton1Click:Connect(function()
+	flyOn = not flyOn
+	setOn(flyBtn, flyOn, "Fly: ON", "Fly: OFF")
+	if flyOn then
+		createFlyBtns()
+		notify("Fly ON · SUBIR/BAJAR fuera")
+	else
+		destroyFlyBtns()
+		flyUpHeld, flyDownHeld = false, false
+		local hum = getHum(LocalPlayer)
+		if hum then hum.PlatformStand = false end
+	end
+end)
+
+section(home, "SPEED")
+local speedBtn = makeBtn(home, "Speed: OFF")
+speedBtn.MouseButton1Click:Connect(function()
+	speedOn = not speedOn
+	setOn(speedBtn, speedOn, "Speed: ON", "Speed: OFF")
+	if not speedOn then
+		local hum = getHum(LocalPlayer)
+		if hum then hum.WalkSpeed = 16 end
+	end
+end)
+local speedBg, speedFill, speedLab = makeBar(home)
+speedLab.Text = "Speed: 30"
+speedFill.BackgroundColor3 = Accent
+local speedBox = makeBox(home, "Velocidad", "30")
+local function applySpeed(v)
+	speedVal = math.max(1, v)
+	speedBox.Text = tostring(math.floor(speedVal))
+	speedLab.Text = "Speed: " .. math.floor(speedVal)
+	speedFill.Size = UDim2.new(math.clamp(speedVal / 200, 0.05, 1), 0, 1, 0)
+end
+speedBox.FocusLost:Connect(function()
+	local n = tonumber(speedBox.Text)
+	if n then applySpeed(n) end
+end)
+speedBg.InputBegan:Connect(function(i)
+	if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
+		local rel = math.clamp((i.Position.X - speedBg.AbsolutePosition.X) / math.max(speedBg.AbsoluteSize.X, 1), 0, 1)
+		applySpeed(16 + rel * 284)
+	end
+end)
+
+section(home, "ESP")
+-- Fila: 🌈 + ESP Rojo
+local espRow = Instance.new("Frame")
+espRow.Size = UDim2.new(0, ROW, 0, BTN_H)
+espRow.BackgroundTransparency = 1
+espRow.LayoutOrder = nextO()
+espRow.Parent = home
+
+local rainbowBtn = Instance.new("TextButton")
+rainbowBtn.Size = UDim2.new(0, 34, 1, 0)
+rainbowBtn.BackgroundColor3 = Color3.fromRGB(40, 40, 60)
+rainbowBtn.Text = "🌈"
+rainbowBtn.TextSize = 16
+rainbowBtn.Parent = espRow
+corner(rainbowBtn, 8)
+rainbowBtn.MouseButton1Click:Connect(openColorPicker)
+
+local espBtn = Instance.new("TextButton")
+espBtn.Size = UDim2.new(1, -38, 1, 0)
+espBtn.Position = UDim2.new(0, 38, 0, 0)
+espBtn.BackgroundColor3 = BtnC
+espBtn.Text = "ESP Rojo: OFF"
+espBtn.TextColor3 = TextC
+espBtn.Font = Enum.Font.GothamBold
+espBtn.TextSize = FONT
+espBtn.Parent = espRow
+corner(espBtn, 8)
+espBtn.MouseButton1Click:Connect(function()
+	espOn = not espOn
+	setOn(espBtn, espOn, "ESP: ON", "ESP: OFF")
+	for _, p in ipairs(Players:GetPlayers()) do
+		if p ~= LocalPlayer then
+			if espOn then addESP(p) else remESP(p) end
+		end
+	end
+end)
+
+local nameRow = Instance.new("Frame")
+nameRow.Size = UDim2.new(0, ROW, 0, BTN_H)
+nameRow.BackgroundTransparency = 1
+nameRow.LayoutOrder = nextO()
+nameRow.Parent = home
+
+local rainbowBtn2 = Instance.new("TextButton")
+rainbowBtn2.Size = UDim2.new(0, 34, 1, 0)
+rainbowBtn2.BackgroundColor3 = Color3.fromRGB(40, 40, 60)
+rainbowBtn2.Text = "🌈"
+rainbowBtn2.TextSize = 16
+rainbowBtn2.Parent = nameRow
+corner(rainbowBtn2, 8)
+rainbowBtn2.MouseButton1Click:Connect(openColorPicker)
+
+local espNameBtn = Instance.new("TextButton")
+espNameBtn.Size = UDim2.new(1, -38, 1, 0)
+espNameBtn.Position = UDim2.new(0, 38, 0, 0)
+espNameBtn.BackgroundColor3 = BtnC
+espNameBtn.Text = "ESP Name: OFF"
+espNameBtn.TextColor3 = TextC
+espNameBtn.Font = Enum.Font.GothamBold
+espNameBtn.TextSize = FONT
+espNameBtn.Parent = nameRow
+corner(espNameBtn, 8)
+espNameBtn.MouseButton1Click:Connect(function()
+	espNameOn = not espNameOn
+	setOn(espNameBtn, espNameOn, "ESP Name: ON", "ESP Name: OFF")
+	for _, p in ipairs(Players:GetPlayers()) do
+		if p ~= LocalPlayer then
+			if espNameOn then addName(p) else remName(p) restoreDefaultName(p) end
+		end
+	end
+end)
+
+-- ===== SERVER =====
+order = 0
+local server = frames.SERVER
+section(server, "SERVIDOR")
+local rejoinBtn = makeBtn(server, "Reiniciar server")
+rejoinBtn.BackgroundColor3 = Color3.fromRGB(200, 80, 40)
+rejoinBtn.MouseButton1Click:Connect(function()
+	pcall(function() TeleportService:Teleport(game.PlaceId, LocalPlayer) end)
+end)
+local hopBtn = makeBtn(server, "Cambiar server")
+hopBtn.BackgroundColor3 = Accent2
+hopBtn.TextColor3 = Color3.fromRGB(10, 20, 40)
+
+local serverList = Instance.new("ScrollingFrame")
+serverList.Size = UDim2.new(0, ROW, 0, isMobile and 150 or 190)
+serverList.BackgroundColor3 = Panel
+serverList.BorderSizePixel = 0
+serverList.ScrollBarThickness = 3
+serverList.LayoutOrder = nextO()
+serverList.Parent = server
+corner(serverList, 8)
+local sl = Instance.new("UIListLayout")
+sl.Parent = serverList
+sl.Padding = UDim.new(0, 3)
+sl.HorizontalAlignment = Enum.HorizontalAlignment.Center
+
+local function loadServers()
+	for _, c in ipairs(serverList:GetChildren()) do
+		if c:IsA("TextButton") then c:Destroy() end
+	end
+	local url = ("https://games.roblox.com/v1/games/%d/servers/Public?sortOrder=Asc&limit=20"):format(game.PlaceId)
+	local ok, body = pcall(function() return game:HttpGet(url) end)
+	if not ok then notify("Error servers") return end
+	local data = HttpService:JSONDecode(body)
+	local n = 0
+	if data and data.data then
+		for _, s in ipairs(data.data) do
+			if s.id and s.id ~= game.JobId then
+				n += 1
+				local b = Instance.new("TextButton")
+				b.Size = UDim2.new(0, ROW - 8, 0, 24)
+				b.BackgroundColor3 = BtnC
+				b.Text = ("#%d  %d/%d"):format(n, s.playing or 0, s.maxPlayers or 0)
+				b.TextColor3 = TextC
+				b.Font = Enum.Font.Gotham
+				b.TextSize = 10
+				b.Parent = serverList
+				corner(b, 5)
+				local jid = s.id
+				b.MouseButton1Click:Connect(function()
+					pcall(function() TeleportService:TeleportToPlaceInstance(game.PlaceId, jid, LocalPlayer) end)
+				end)
+			end
+		end
+	end
+	serverList.CanvasSize = UDim2.new(0, 0, 0, n * 28)
+end
+hopBtn.MouseButton1Click:Connect(function()
+	loadServers()
+	task.defer(function()
+		local url = ("https://games.roblox.com/v1/games/%d/servers/Public?sortOrder=Asc&limit=5"):format(game.PlaceId)
+		local ok, body = pcall(function() return game:HttpGet(url) end)
+		if ok then
+			local data = HttpService:JSONDecode(body)
+			if data and data.data then
+				for _, s in ipairs(data.data) do
+					if s.id ~= game.JobId then
+						pcall(function() TeleportService:TeleportToPlaceInstance(game.PlaceId, s.id, LocalPlayer) end)
+						return
+					end
+				end
+			end
+		end
+	end)
+end)
+local refS = makeBtn(server, "Actualizar 20 servers")
+refS.MouseButton1Click:Connect(loadServers)
+task.defer(loadServers)
+
+-- ===== PERFIL =====
+order = 0
+local perfil = frames.PERFIL
+section(perfil, "TU PERFIL")
+
+local avatar = Instance.new("ImageLabel")
+avatar.Size = UDim2.new(0, 80, 0, 80)
+avatar.BackgroundColor3 = Panel
+avatar.BorderSizePixel = 0
+avatar.LayoutOrder = nextO()
+avatar.Parent = perfil
+corner(avatar, 40)
+pcall(function()
+	local content = Players:GetUserThumbnailAsync(LocalPlayer.UserId, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size150x150)
+	avatar.Image = content
+end)
+
+makeLabel(perfil, "Usuario: @" .. LocalPlayer.Name)
+makeLabel(perfil, "Apodo: " .. LocalPlayer.DisplayName)
+makeLabel(perfil, "ID: " .. tostring(LocalPlayer.UserId))
+makeLabel(perfil, "PlaceId: " .. tostring(game.PlaceId))
+makeLabel(perfil, "JobId: " .. string.sub(tostring(game.JobId), 1, 18) .. "...")
+
+-- ===== PC =====
+order = 0
+local pc = frames.PC
+section(pc, "SOLO PC")
+makeLabel(pc, "Oculta el panel sin desactivar nada")
+
+local hideRow = Instance.new("Frame")
+hideRow.Size = UDim2.new(0, ROW, 0, BTN_H)
+hideRow.BackgroundTransparency = 1
+hideRow.LayoutOrder = nextO()
+hideRow.Parent = pc
+
+local hideBtn = Instance.new("TextButton")
+hideBtn.Size = UDim2.new(1, -40, 1, 0)
+hideBtn.BackgroundColor3 = BtnC
+hideBtn.Text = "Ocultar menu"
+hideBtn.TextColor3 = TextC
+hideBtn.Font = Enum.Font.GothamBold
+hideBtn.TextSize = FONT
+hideBtn.Parent = hideRow
+corner(hideBtn, 8)
+
+local keyBtn = Instance.new("TextButton")
+keyBtn.Size = UDim2.new(0, 36, 1, 0)
+keyBtn.Position = UDim2.new(1, -36, 0, 0)
+keyBtn.BackgroundColor3 = Accent2
+keyBtn.Text = "Q"
+keyBtn.TextColor3 = Color3.fromRGB(10, 20, 40)
+keyBtn.Font = Enum.Font.GothamBold
+keyBtn.TextSize = 13
+keyBtn.Parent = hideRow
+corner(keyBtn, 8)
+
+local function toggleMenuVisible()
+	menuHidden = not menuHidden
+	main.Visible = not menuHidden
+	notify(menuHidden and ("Menu oculto · " .. hideKey.Name) or "Menu visible")
+end
+
+hideBtn.MouseButton1Click:Connect(toggleMenuVisible)
+
+-- Click en Q: empezar a elegir tecla
+keyBtn.MouseButton1Click:Connect(function()
+	if isMobile then
+		notify("Solo PC")
+		return
+	end
+	waitingHideKey = true
+	keyBtn.Text = "..."
+	notify("Pulsa una tecla...")
+end)
+
+UserInputService.InputBegan:Connect(function(input, gp)
+	if waitingHideKey and input.UserInputType == Enum.UserInputType.Keyboard then
+		hideKey = input.KeyCode
+		waitingHideKey = false
+		keyBtn.Text = hideKey.Name
+		notify("Tecla menu: " .. hideKey.Name)
+		return
+	end
+	if isMobile or gp then return end
+	if input.KeyCode == hideKey then
+		toggleMenuVisible()
+	end
+end)
+
+makeLabel(pc, "Click en la tecla (Q) para cambiarla")
+makeLabel(pc, "Misma tecla muestra/oculta el menu")
+
+-- ===== INFO / DETALLES =====
+order = 0
+local info = frames.INFO
+section(info, "DETALLES")
+makeLabel(info, "Estado: BETA")
+makeLabel(info, "Version: 2.0-beta")
+makeLabel(info, "Script: Aim + Speed Menu")
+makeLabel(info, "Plataforma: " .. (isMobile and "Movil" or "PC"))
+makeLabel(info, "")
+makeLabel(info, "Funciones en prueba:")
+makeLabel(info, "- Aim select / comun")
+makeLabel(info, "- Fly + subir/bajar")
+makeLabel(info, "- ESP + colores")
+makeLabel(info, "- Server hop")
+makeLabel(info, "- Auto TP")
+makeLabel(info, "")
+makeLabel(info, "Puede haber errores o")
+makeLabel(info, "cambios en actualizaciones.")
+makeLabel(info, "Usa bajo tu responsabilidad.")
+
+-- Loops
+local function closestInRange(r)
+	local my = getHRP(LocalPlayer)
+	if not my then return nil end
+	local best, bd = nil, r
+	for _, p in ipairs(Players:GetPlayers()) do
+		if p ~= LocalPlayer and getHum(p) and getHum(p).Health > 0 then
+			local h, hrp = getHead(p), getHRP(p)
+			if h and hrp then
+				local d = (hrp.Position - my.Position).Magnitude
+				if d <= bd then bd = d best = h end
+			end
+		end
+	end
+	return best
+end
+
+RunService.RenderStepped:Connect(function(dt)
+	if aimOn and SelectedPlayer then
+		local h = getHead(SelectedPlayer)
+		if h and getHum(SelectedPlayer) and getHum(SelectedPlayer).Health > 0 then
+			camera.CFrame = CFrame.lookAt(camera.CFrame.Position, h.Position)
+		end
+	end
+	if aimCommonOn then
+		local h = closestInRange(commonRange)
+		if h then camera.CFrame = CFrame.lookAt(camera.CFrame.Position, h.Position) end
+	end
+	if speedOn then
+		local hum = getHum(LocalPlayer)
+		if hum then hum.WalkSpeed = speedVal end
+	end
+	if autoTpOn and SelectedPlayer then
+		if tick() - lastAutoTp > 0.35 then
+			lastAutoTp = tick()
+			local my, th = getHRP(LocalPlayer), getHRP(SelectedPlayer)
+			if my and th then my.CFrame = th.CFrame * CFrame.new(0, 0, 3.2) end
+		end
+	end
+	-- Fly
+	if flyOn then
+		local hrp = getHRP(LocalPlayer)
+		local hum = getHum(LocalPlayer)
+		if hrp and hum then
+			hum.PlatformStand = true
+			local dir = Vector3.zero
+			local cf = camera.CFrame
+			if UserInputService:IsKeyDown(Enum.KeyCode.W) then dir = dir + cf.LookVector end
+			if UserInputService:IsKeyDown(Enum.KeyCode.S) then dir = dir - cf.LookVector end
+			if UserInputService:IsKeyDown(Enum.KeyCode.A) then dir = dir - cf.RightVector end
+			if UserInputService:IsKeyDown(Enum.KeyCode.D) then dir = dir + cf.RightVector end
+			-- móvil: usar MoveDirection
+			local md = hum.MoveDirection
+			if md.Magnitude > 0.05 then
+				dir = dir + Vector3.new(md.X, 0, md.Z)
+			end
+			if flyUpHeld or UserInputService:IsKeyDown(Enum.KeyCode.Space) then
+				dir = dir + Vector3.new(0, 1, 0)
+			end
+			if flyDownHeld or UserInputService:IsKeyDown(Enum.KeyCode.LeftControl) then
+				dir = dir - Vector3.new(0, 1, 0)
+			end
+			if dir.Magnitude > 0 then
+				hrp.AssemblyLinearVelocity = dir.Unit * flySpeed
+			else
+				hrp.AssemblyLinearVelocity = Vector3.zero
+			end
+		end
+	end
+	if espNameOn then
+		for _, p in ipairs(Players:GetPlayers()) do
+			if p ~= LocalPlayer then hideDefaultName(p) end
+		end
+	end
+end)
+
+local function onChar(p)
+	task.wait(0.12)
+	if p == LocalPlayer then return end
+	if espOn then addESP(p) end
+	if espNameOn then addName(p) end
+end
+for _, p in ipairs(Players:GetPlayers()) do
+	p.CharacterAdded:Connect(function() onChar(p) end)
+	if p.Character then onChar(p) end
+end
+Players.PlayerAdded:Connect(function(p)
+	p.CharacterAdded:Connect(function() onChar(p) end)
+end)
+
+notify("Menu listo · BETA")
